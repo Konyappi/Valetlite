@@ -1,0 +1,12 @@
+PRAGMA foreign_keys = ON;
+CREATE TABLE IF NOT EXISTS ticket (id TEXT PRIMARY KEY, plate TEXT NOT NULL, vehicle_type TEXT NOT NULL CHECK(vehicle_type IN ('MOBIL','MOTOR')), checkin_at_utc INTEGER NOT NULL, checkout_at_utc INTEGER, status TEXT NOT NULL CHECK(status IN ('PARKED','RELEASED','CANCELLED','PENDING_VIDEO')), video_status TEXT NOT NULL DEFAULT 'NONE' CHECK(video_status IN ('NONE','UPLOADED','READY','FAILED')), parking_slot TEXT);
+CREATE INDEX IF NOT EXISTS idx_tickets_status ON ticket(status);
+CREATE INDEX IF NOT EXISTS idx_tickets_plate_status ON ticket(plate, status);
+CREATE INDEX IF NOT EXISTS idx_tickets_checkin ON ticket(checkin_at_utc);
+CREATE INDEX IF NOT EXISTS idx_tickets_parking_slot ON ticket(parking_slot);
+CREATE TABLE IF NOT EXISTS payment (id TEXT PRIMARY KEY, ticket_id TEXT NOT NULL REFERENCES ticket(id) ON DELETE CASCADE, amount INTEGER NOT NULL, method TEXT NOT NULL CHECK(method IN ('CASH','NONCASH')), paid_at_utc INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_payments_paid_at ON payment(paid_at_utc);
+CREATE TABLE IF NOT EXISTS rate (vehicle_type TEXT PRIMARY KEY CHECK(vehicle_type IN ('MOBIL','MOTOR')), first_hour INTEGER NOT NULL, next_hour INTEGER NOT NULL, rounding_min INTEGER NOT NULL DEFAULT 30, daily_cap INTEGER);
+CREATE TABLE IF NOT EXISTS video (id TEXT PRIMARY KEY, ticket_id TEXT NOT NULL REFERENCES ticket(id) ON DELETE CASCADE, path_mp4 TEXT NOT NULL, path_thumb TEXT, duration_s INTEGER, size_bytes INTEGER, checksum TEXT, created_at_utc INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS capturecode (code TEXT PRIMARY KEY, ticket_id TEXT NOT NULL REFERENCES ticket(id) ON DELETE CASCADE, expires_at_utc INTEGER NOT NULL);
+INSERT OR IGNORE INTO rate(vehicle_type, first_hour, next_hour, rounding_min, daily_cap) VALUES ('MOBIL',10000,5000,30,60000), ('MOTOR',10000,5000,30,30000);

@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ValetLite+ Operator Panel</title>
+  <style>
+    :root{--bg:#0f172a;--card:#111827;--ink:#e5e7eb;--muted:#94a3b8;--accent:#22c55e;--danger:#ef4444;}
+    *{box-sizing:border-box;font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,'Helvetica Neue',Arial,sans-serif}
+    body{margin:0;background:#0b1220;color:var(--ink);}
+    header{padding:16px 20px;background:#0b1020;border-bottom:1px solid #1f2937;display:flex;align-items:center;gap:10px;position:sticky;top:0}
+    header h1{font-size:18px;margin:0}
+    main{max-width:1100px;margin:20px auto;padding:0 16px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    section{background:var(--card);border:1px solid #1f2937;border-radius:12px;padding:16px}
+    section h2{margin:0 0 12px 0;font-size:16px}
+    label{display:block;font-size:12px;color:var(--muted);margin:8px 0 6px}
+    input, select, button{width:100%;padding:10px 12px;border-radius:10px;border:1px solid #303a4a;background:#0b1325;color:var(--ink);outline:none}
+    input:focus, select:focus{border-color:#3b82f6}
+    button{cursor:pointer;background:#1f2937;border-color:#334155}
+    button.primary{background:#16a34a;border-color:#16a34a;color:#04130a;font-weight:600}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .muted{color:var(--muted);font-size:12px}
+    .list{max-height:360px;overflow:auto;border:1px solid #1f2937;border-radius:10px}
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:10px;border-bottom:1px solid #1f2937;font-size:13px}
+    th{position:sticky;top:0;background:#0e162a;text-align:left}
+    .right{text-align:right}
+    .pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;border:1px solid #334155}
+    .ok{color:#22c55e;border-color:#22c55e33}
+    .warn{color:#f59e0b;border-color:#f59e0b33}
+    .danger{color:#ef4444;border-color:#ef444433}
+    .hint{font-size:12px;margin-top:6px;color:#9ca3af}
+    .grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+    .actions button{width:auto;padding:6px 10px;margin-right:6px}
+    .slot-grid{display:grid;grid-template-columns:repeat(10,minmax(64px,1fr));gap:8px}
+    .slot{min-height:58px;font-weight:800;line-height:1.2;border-radius:8px}
+    .slot.empty{background:#15803d;border-color:#22c55e;color:#ecfdf5}
+    .slot.selected{background:#0369a1;border-color:#7dd3fc;color:#f0f9ff}
+    .slot.occupied{background:#b91c1c;border-color:#ef4444;color:#fff1f2}
+    @media(max-width:760px){main{grid-template-columns:1fr}.slot-grid{grid-template-columns:repeat(4,1fr)}}
+    footer{grid-column:1/-1;color:#9aa3b0;font-size:12px;text-align:center;padding:16px}
+
+    /* MODAL */
+    .backdrop{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:50}
+    .modal{width:min(520px,90vw);background:#0c1324;border:1px solid #283244;border-radius:16px;padding:20px;box-shadow:0 10px 40px rgba(0,0,0,.4)}
+    .modal h3{margin:0 0 8px 0}
+    .code{font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+          font-weight:800;letter-spacing:.12em;font-size:48px;
+          padding:16px 20px;border-radius:14px;background:#030917;border:1px dashed #3b82f6;
+          text-align:center;user-select:all}
+    .code-meta{display:flex;justify-content:space-between;gap:12px;color:#9ca3af;font-size:12px;margin:8px 2px 14px}
+    .modal .row-btn{display:flex;gap:10px}
+    .ghost{background:transparent;border-color:#3b82f6;color:#c7d2fe}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>ValetLite+ Operator Panel</h1>
+    <span class="muted">Check-in → Upload → Checkout → Report</span>
+  </header>
+
+  <main>
+    <section>
+      <h2>Check-in Kendaraan</h2>
+      <div class="row">
+        <div>
+          <label>Plat Kendaraan</label>
+          <input id="plate" placeholder="DD 1234 OKE" />
+        </div>
+        <div>
+          <label>Tipe</label>
+          <select id="vtype">
+            <option value="MOBIL">MOBIL</option>
+            <option value="MOTOR">MOTOR</option>
+          </select>
+        </div>
+      </div>
+      <div style="margin-top:10px;display:flex;gap:10px">
+        <button class="primary" onclick="createTicket()">Buat Tiket</button>
+        <button onclick="refreshList()">Refresh Daftar</button>
+      </div>
+      <div id="checkin_result" class="hint"></div>
+    </section>
+
+    <section>
+      <h2>Upload Video (Mobile / via file untuk demo)</h2>
+      <label>Kode Capture (contoh: <b>7FQ9B2LK</b>)</label>
+      <input id="code" placeholder="7FQ9B2LK" />
+      <label>File Video (MP4 ≤ 200MB)</label>
+      <input id="file" type="file" accept="video/mp4" />
+      <div style="margin-top:10px;display:flex;gap:10px">
+        <button class="primary" onclick="uploadVideo()">Upload</button>
+      </div>
+      <div id="upload_result" class="hint"></div>
+    </section>
+
+    <section style="grid-column:1/-1">
+      <h2>Visual Mapping Slot Parkir</h2>
+      <div class="hint" style="margin-bottom:10px">Hijau = kosong, merah = terisi. Isi plat lalu klik slot hijau untuk check-in; klik slot merah untuk proses keluar.</div>
+      <div id="slotMap" class="slot-grid"></div>
+    </section>
+
+    <section style="grid-column:1/-1">
+      <h2>Daftar Tiket</h2>
+      <div class="grid-3">
+        <div>
+          <label>Status</label>
+          <select id="flt_status">
+            <option value="">(semua)</option>
+            <option>PENDING_VIDEO</option>
+            <option>PARKED</option>
+            <option>RELEASED</option>
+          </select>
+        </div>
+        <div>
+          <label>Plat (opsional)</label>
+          <input id="flt_plate" placeholder="cari plat..." />
+        </div>
+        <div style="display:flex;align-items:flex-end;gap:10px">
+          <button class="primary" onclick="refreshList()">Tampilkan</button>
+          <button onclick="clearFilters()">Clear</button>
+        </div>
+      </div>
+
+      <div class="list" style="margin-top:10px">
+        <table>
+          <thead>
+            <tr>
+              <th>Waktu Masuk</th>
+              <th>Plat</th>
+              <th>Tipe</th>
+              <th>Slot</th>
+              <th>Status</th>
+              <th>Video</th>
+              <th class="right">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2>Laporan Harian (JSON)</h2>
+      <label>Tanggal</label>
+      <input id="rdate" type="date" />
+      <div style="margin-top:10px;display:flex;gap:10px">
+        <button onclick="loadReport()">Ambil Laporan</button>
+      </div>
+      <pre id="report" class="hint"></pre>
+    </section>
+
+    <section>
+      <h2>Tips</h2>
+      <ul class="hint">
+        <li>Setelah klik <b>Buat Tiket</b>, popup kode akan muncul otomatis.</li>
+        <li>Gunakan <b>Kode Capture</b> acak yang muncul di popup saat upload dan checkout.</li>
+      </ul>
+    </section>
+
+    <footer>ValetLite+ · Demo Panel</footer>
+  </main>
+
+  <!-- POPUP KODE -->
+  <div id="codeModal" class="backdrop" role="dialog" aria-modal="true">
+    <div class="modal">
+      <h3>Kode Capture</h3>
+      <div id="codePlate" class="muted" style="margin-bottom:6px"></div>
+      <div id="bigCode" class="code">000000</div>
+      <div class="code-meta">
+        <div>Berakhir: <span id="expAt">-</span></div>
+        <div><span id="countdown">--:--</span></div>
+      </div>
+      <div class="row-btn">
+        <button class="primary" onclick="copyCode()">Copy</button>
+        <button class="ghost" onclick="closeModal()">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const base = location.origin;
+    let lastCode = null, expiryUtc = 0, countdownTimer = null, selectedSlot = null;
+
+    function fmt(ts){
+      if(!ts) return '-';
+      return new Date(ts*1000).toLocaleString();
+    }
+    function badge(text, cls){return `<span class="pill ${cls||''}">${text}</span>`;}
+
+    async function createTicket(){
+      const plate = document.getElementById('plate').value.trim();
+      const vehicle_type = document.getElementById('vtype').value;
+      if(!plate){ alert('Isi plat kendaraan'); return; }
+      if(!selectedSlot){ alert('Pilih slot parkir hijau dulu'); return; }
+      const url = `${base}/api/tickets?plate=${encodeURIComponent(plate)}&vehicle_type=${encodeURIComponent(vehicle_type)}&parking_slot=${encodeURIComponent(selectedSlot)}`;
+      const res = await fetch(url, { method:'POST' });
+      if(!res.ok){ alert('Gagal membuat tiket'); return; }
+      const data = await res.json();
+
+      document.getElementById('checkin_result').innerHTML =
+        `Tiket dibuat: <code>${data.ticket_id}</code><br/>Slot: <b>${data.parking_slot || '-'}</b><br/>Kode Capture: <b>${data.capture_code}</b> (kadaluarsa: ${fmt(data.expires_at_utc)})`;
+
+      lastCode   = data.capture_code;
+      expiryUtc  = data.expires_at_utc;
+      selectedSlot = null;
+      document.getElementById('plate').value = '';
+      document.getElementById('codePlate').textContent = `Plat: ${data.plate} • Tipe: ${data.vehicle_type}`;
+      document.getElementById('bigCode').textContent = data.capture_code;
+      document.getElementById('expAt').textContent   = fmt(expiryUtc);
+      openModal();
+      startCountdown();
+
+      refreshList();
+      loadParkingSlots();
+    }
+
+    async function uploadVideo(){
+      const code = document.getElementById('code').value.trim().toUpperCase().replace(/\s+/g,'');
+      const file = document.getElementById('file').files[0];
+      if(!code){ alert('Isi kode capture'); return; }
+      if(!file){ alert('Pilih file video'); return; }
+      const fd = new FormData(); fd.append('file', file);
+      const res = await fetch(`${base}/api/upload?code=${encodeURIComponent(code)}`, { method:'POST', body: fd });
+      const out = document.getElementById('upload_result');
+      if(!res.ok){ out.textContent = `Gagal upload: ${await res.text()}`; return; }
+      const data = await res.json();
+      out.textContent = `Upload OK untuk tiket ${data.ticket_id}`;
+      refreshList();
+    }
+
+    async function loadParkingSlots(){
+      const map = document.getElementById('slotMap');
+      const rows = await (await fetch(`${base}/api/parking-slots`)).json();
+      map.innerHTML = '';
+      rows.forEach(item=>{
+        const btn = document.createElement('button');
+        btn.className = `slot ${item.occupied ? 'occupied' : (item.slot === selectedSlot ? 'selected' : 'empty')}`;
+        btn.innerHTML = item.occupied ? `${item.slot}<br>${item.plate || '-'}` : (item.slot === selectedSlot ? `${item.slot}<br>Dipilih` : item.slot);
+        btn.onclick = () => clickSlot(item);
+        map.appendChild(btn);
+      });
+    }
+
+    async function clickSlot(item){
+      if(item.occupied){
+        const method = (window.prompt(`Slot ${item.slot} terisi oleh ${item.plate || '-'}. Metode bayar: CASH / NONCASH`, 'CASH') || '').trim().toUpperCase();
+        if(!['CASH','NONCASH'].includes(method)) return;
+        await checkout(item.ticket_id, method);
+        return;
+      }
+      selectedSlot = item.slot;
+      await loadParkingSlots();
+      if(document.getElementById('plate').value.trim()){
+        await createTicket();
+      }else{
+        document.getElementById('checkin_result').textContent = `Slot ${item.slot} dipilih. Isi plat kendaraan lalu klik Buat Tiket.`;
+      }
+    }
+
+    function clearFilters(){ document.getElementById('flt_status').value=''; document.getElementById('flt_plate').value=''; refreshList(); }
+
+    async function refreshList(){
+      const st = document.getElementById('flt_status').value;
+      const pl = document.getElementById('flt_plate').value.trim();
+      let url = `${base}/api/tickets`; const q=[];
+      if(st) q.push(`status=${encodeURIComponent(st)}`);
+      if(pl) q.push(`plate=${encodeURIComponent(pl)}`);
+      if(q.length) url+=`?${q.join('&')}`;
+      const rows = await (await fetch(url)).json();
+      document.getElementById('tbody').innerHTML = rows.map(r=>{
+        const canCheckout = (r.status==='PARKED'||r.status==='PENDING_VIDEO');
+        return `<tr>
+          <td>${fmt(r.checkin_at_utc)}</td><td>${r.plate}</td><td>${r.vehicle_type}</td><td>${r.parking_slot || '-'}</td>
+          <td>${badge(r.status, r.status==='RELEASED'?'ok':(r.status==='PENDING_VIDEO'?'warn':''))}</td>
+          <td>${badge(r.video_status, r.video_status==='UPLOADED'?'ok':'')}</td>
+          <td class="right actions">
+            ${canCheckout?`<button onclick="checkout('${r.id}','CASH')">Bayar CASH</button>
+                           <button onclick="checkout('${r.id}','NONCASH')">Bayar NONCASH</button>`:''}
+          </td></tr>`;
+      }).join('');
+      loadParkingSlots();
+    }
+
+    async function checkout(ticket_id, method){
+      const confirmCode = window.prompt("Masukkan Kode Capture (contoh: 7FQ9B2LK)", "");
+      if(!confirmCode){ alert("Kode wajib diisi."); return; }
+      const cc = confirmCode.toUpperCase().replace(/\s+/g,'');
+      const res = await fetch(`${base}/api/checkout/${encodeURIComponent(ticket_id)}?method=${encodeURIComponent(method)}&confirm_code=${encodeURIComponent(cc)}`, { method:'POST' });
+      if(!res.ok){ alert('Checkout gagal'); return; }
+      const data = await res.json();
+      alert(`Checkout sukses. Total: Rp ${data.amount.toLocaleString('id-ID')} (${method})`);
+      refreshList();
+      loadParkingSlots();
+    }
+
+    // ===== Modal helpers =====
+    function openModal(){ document.getElementById('codeModal').style.display='flex'; }
+    function closeModal(){ document.getElementById('codeModal').style.display='none'; stopCountdown(); }
+    async function copyCode(){
+      if(!lastCode) return;
+      try{ await navigator.clipboard.writeText(lastCode); }catch(e){}
+      const btns = document.querySelectorAll('.row-btn .primary'); btns.forEach(b=>{b.textContent='Copied ✓'; setTimeout(()=>b.textContent='Copy',1500);});
+    }
+    function startCountdown(){
+      stopCountdown();
+      function tick(){
+        const sec = Math.max(0, Math.floor(expiryUtc - Date.now()/1000));
+        const m = String(Math.floor(sec/60)).padStart(2,'0');
+        const s = String(sec%60).padStart(2,'0');
+        document.getElementById('countdown').textContent = `${m}:${s}`;
+        if(sec<=0) stopCountdown();
+      }
+      tick(); countdownTimer = setInterval(tick, 1000);
+    }
+    function stopCountdown(){ if(countdownTimer){ clearInterval(countdownTimer); countdownTimer=null; } }
+
+    // init
+    refreshList();
+    loadParkingSlots();
+    document.getElementById('rdate').value = new Date().toISOString().slice(0,10);
+  </script>
+</body>
+</html>

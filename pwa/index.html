@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ValetLite+ Mobile</title>
+  <style>
+    body{font-family:system-ui,Arial;margin:16px}
+    .box{max-width:640px;margin:auto}
+    label{display:block;margin-top:12px}
+    input,button{width:100%;padding:12px;margin-top:6px}
+    button{background:#0a7;color:#fff;border:0;border-radius:8px}
+    .hint{color:#666;font-size:12px}
+    .card{border:1px solid #ddd;border-radius:10px;padding:14px;margin-top:12px}
+    .muted{color:#888}
+    .row{display:flex;align-items:center;gap:8px}
+    .row input[type="checkbox"]{width:auto}
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h2>ValetLite+ Mobile</h2>
+
+    <div id="login" class="card">
+      <h3>Login Operator</h3>
+      <label>Username <input id="u" autocomplete="username" /></label>
+      <label>Password <input id="p" type="password" autocomplete="current-password" /></label>
+      <label class="row"><input id="remember" type="checkbox" /> <span>Remember me (hari ini)</span></label>
+      <button id="btnLogin">Login</button>
+      <p id="msgLogin" class="hint"></p>
+    </div>
+
+    <div id="uploader" class="card" style="display:none">
+      <h3>Upload Video Kondisi</h3>
+      <p class="muted">Masukkan <b>Kode Capture</b> acak dari popup tiket. Contoh: <code>7FQ9B2LK</code></p>
+      <label>Kode Capture
+        <input id="code" placeholder="7FQ9B2LK" />
+      </label>
+      <label>File Video (MP4, ≤200MB)
+        <input id="file" type="file" accept="video/*" capture="environment" />
+      </label>
+      <button id="btnUp">Upload</button>
+      <p id="msgUp" class="hint"></p>
+      <button id="btnLogout" style="background:#a33">Logout</button>
+    </div>
+  </div>
+
+  <script>
+  const base = location.origin;
+
+  function getAuth(){
+    const raw = localStorage.getItem("auth");
+    if(!raw) return null;
+    try{
+      const obj = JSON.parse(raw);
+      if(obj.exp && Date.now() < obj.exp) return obj;
+    }catch{}
+    localStorage.removeItem("auth");
+    return null;
+  }
+  function setAuth(token, expMs){ localStorage.setItem("auth", JSON.stringify({token, exp: expMs})); }
+  function token(){ const a = getAuth(); return a ? a.token : ""; }
+  function show(id, on){ document.getElementById(id).style.display = on ? "" : "none"; }
+  function refreshUI(){ show("login", !token()); show("uploader", !!token()); }
+  refreshUI();
+
+  document.getElementById('btnLogin').onclick = async () => {
+    const u = document.getElementById('u').value.trim();
+    const p = document.getElementById('p').value;
+    const remember = document.getElementById('remember').checked;
+    const msg = document.getElementById('msgLogin');
+    msg.textContent = 'Memverifikasi...';
+    try{
+      const res = await fetch(`${base}/api/auth/login`, {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({username:u, password:p, remember})
+      });
+      const data = await res.json().catch(()=> ({}));
+      if(!res.ok) throw new Error(data.detail || 'invalid_credentials');
+      setAuth(data.access_token, data.exp_ms);
+      msg.textContent = 'Sukses login.';
+      refreshUI();
+    }catch(e){ msg.textContent = 'Gagal: ' + e.message; }
+  };
+
+  document.getElementById('btnLogout').onclick = () => {
+    localStorage.removeItem("auth"); refreshUI();
+  };
+
+  document.getElementById('btnUp').onclick = async () => {
+    const msg = document.getElementById('msgUp');
+    const auth = getAuth();
+    if (!auth) { msg.textContent = 'Sesi login habis. Silakan login lagi.'; refreshUI(); return; }
+
+    const code = document.getElementById('code').value.trim().toUpperCase().replace(/\s+/g,'');
+    const file = document.getElementById('file').files[0];
+
+    if(!code){ msg.textContent = 'Isi kode capture.'; return; }
+    if(!file){ msg.textContent = 'Pilih file video.'; return; }
+
+    msg.textContent = 'Mengunggah...';
+    try{
+      const fd = new FormData(); fd.append('file', file);
+      const res = await fetch(`${base}/api/upload?code=${encodeURIComponent(code)}`, {
+        method:'POST',
+        headers:{ 'Authorization': `Bearer ${auth.token}` },
+        body: fd
+      });
+      const data = await res.json().catch(()=> ({}));
+      if(!res.ok) throw new Error(data.detail || `upload_failed (${res.status})`);
+      msg.textContent = `Upload OK untuk tiket ${data.ticket_id}`;
+    }catch(e){
+      msg.textContent = 'Gagal: ' + e.message;
+    }
+  };
+  </script>
+</body>
+</html>

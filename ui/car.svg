@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 200">
+  <!-- Car body -->
+  <rect x="15" y="10" width="70" height="180" rx="20" fill="#ffffff" opacity="0.9"/>
+  <!-- Windshield -->
+  <path d="M25 50 L75 50 L70 70 L30 70 Z" fill="#1e293b" opacity="0.8"/>
+  <!-- Rear window -->
+  <path d="M30 145 L70 145 L75 160 L25 160 Z" fill="#1e293b" opacity="0.8"/>
+  <!-- Headlights -->
+  <rect x="22" y="15" width="12" height="6" rx="3" fill="#fef08a"/>
+  <rect x="66" y="15" width="12" height="6" rx="3" fill="#fef08a"/>
+  <!-- Taillights -->
+  <rect x="22" y="179" width="15" height="5" rx="2" fill="#ef4444"/>
+  <rect x="63" y="179" width="15" height="5" rx="2" fill="#ef4444"/>
+  <!-- Mirrors -->
+  <rect x="10" y="70" width="7" height="16" rx="3" fill="#ffffff" opacity="0.9"/>
+  <rect x="83" y="70" width="7" height="16" rx="3" fill="#ffffff" opacity="0.9"/>
+</svg>
